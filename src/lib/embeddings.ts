@@ -105,44 +105,50 @@ export async function describeImageWithGemini(
     throw new Error("Thiếu GEMINI_API_KEY");
   }
 
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              {
-                text: "Mô tả ngắn gọn, chi tiết bằng tiếng Việt bức ảnh này để phục vụ tìm kiếm ảnh tương tự: chủ thể chính, số người, bối cảnh (sân khấu/poster/slide/họp nhóm), màu sắc chủ đạo và toàn bộ chữ viết nhìn thấy trong ảnh.",
-              },
-              {
-                inlineData: {
-                  mimeType,
-                  data: base64Data,
-                },
-              },
-            ],
-          },
-        ],
-      }),
-    }
-  );
+  const models = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
+  let lastError = "";
 
-  if (!res.ok) {
-    throw new Error(`Lỗi Gemini Vision: ${await res.text()}`);
+  for (const model of models) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                {
+                  text: "Mô tả ngắn gọn, chi tiết bằng tiếng Việt bức ảnh này để phục vụ tìm kiếm ảnh tương tự: chủ thể chính, số người, bối cảnh (sân khấu/poster/slide/họp nhóm), màu sắc chủ đạo và toàn bộ chữ viết nhìn thấy trong ảnh.",
+                },
+                {
+                  inlineData: {
+                    mimeType,
+                    data: base64Data,
+                  },
+                },
+              ],
+            },
+          ],
+        }),
+      }
+    );
+
+    if (res.ok) {
+      const data = (await res.json()) as {
+        candidates?: Array<{
+          content?: { parts?: Array<{ text?: string }> };
+        }>;
+      };
+      return (
+        data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ||
+        "Hình ảnh sự kiện câu lạc bộ"
+      );
+    }
+    lastError = await res.text();
   }
 
-  const data = (await res.json()) as {
-    candidates?: Array<{
-      content?: { parts?: Array<{ text?: string }> };
-    }>;
-  };
-  return (
-    data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ||
-    "Hình ảnh sự kiện câu lạc bộ"
-  );
+  throw new Error(`Lỗi Gemini Vision: ${lastError}`);
 }
 
 /**
@@ -163,7 +169,7 @@ export async function generateQuickSummary(
     .join("\n\n");
 
   const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY!)}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY!)}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
