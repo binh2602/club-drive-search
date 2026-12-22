@@ -66,7 +66,7 @@ async function runSync(req: NextRequest) {
   }
 
   try {
-    let batchSize = 8;
+    let batchSize = 4;
     try {
       if (req.method === "POST") {
         const body = (await req.json()) as { batchSize?: number };
@@ -115,7 +115,11 @@ async function runSync(req: NextRequest) {
     let synced = 0;
     let failed = 0;
 
+    const TIME_BUDGET_MS = 42_000;
     for (const file of batch) {
+      if (Date.now() - startedAt > TIME_BUDGET_MS) {
+        break;
+      }
       try {
         let imageEmbedding: number[] | null = null;
         let imageCaption: string | null = null;
@@ -188,7 +192,7 @@ async function runSync(req: NextRequest) {
       }
     }
 
-    const remaining = Math.max(0, toSync.length - batch.length);
+    const remaining = Math.max(0, toSync.length - (synced + failed));
     const resp: SyncResponse = {
       ok: true,
       mode: "live",

@@ -199,7 +199,7 @@ export default function SearchApp() {
           "Content-Type": "application/json",
           ...(syncSecret ? { "x-sync-secret": syncSecret } : {}),
         },
-        body: JSON.stringify({ batchSize: 8 }),
+        body: JSON.stringify({ batchSize: 4 }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Đồng bộ thất bại");
@@ -691,8 +691,8 @@ export default function SearchApp() {
 
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
               Hệ thống sẽ chỉ quét và cập nhật các file mới thêm, vừa sửa hoặc
-              đã xóa trên thư mục Google Drive CLB (tối đa 8 file/lượt để tránh
-              timeout trên Vercel).
+              đã xóa trên thư mục Google Drive CLB (tự ngắt an toàn dưới 45 giây
+              mỗi lượt để không bao giờ bị timeout trên Vercel).
             </p>
 
             {status && (
